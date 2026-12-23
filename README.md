@@ -1,51 +1,61 @@
-# template-api-fastify
+# comanda-brisa-api
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-
-Template simples para iniciar o desenvolvimento de APIs com Fastify.
+API do Comanda Brisa: gestão de pedidos para barracas de praia, do lançamento pelo garçom até o preparo na cozinha e a entrega na mesa.
 
 ## Tecnologias
 
-<p>
-  <a href="https://nodejs.org/en/" target="_blank"><img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" /></a>
-  <a href="https://fastify.dev/" target="_blank"><img src="https://img.shields.io/badge/Fastify-000000?style=flat-square&logo=fastify&logoColor=white" alt="Fastify" /></a>
-  <a href="https://biomejs.dev/pt-br/" target="_blank"><img src="https://img.shields.io/badge/Biome-60A5FA?style=flat-square&logo=biome&logoColor=white" alt="Biome" /></a>
-  <a href="https://swagger.io/" target="_blank"><img src="https://img.shields.io/badge/Swagger-85EA2D?style=flat-square&logo=swagger&logoColor=black" alt="Swagger" /></a>
-</p>
+- Node.js 24 e TypeScript
+- Fastify 5
+- Zod 4 (validação de entrada e tipagem das rotas)
+- Swagger e Scalar (documentação em `/docs`)
+- Pino (log)
+- Vitest (testes) e Biome (lint e formatação)
 
-## Instalação
+## Como rodar
 
-> OBS: E NECESSARIO CONFIGURAR O ARQUIVO .ENV
-
-1. Clonar o repositório:
-
-    ```bash
-    git clone https://github.com/7feeh7/template-api-fastify.git
-    ```
-
-2. Instalando as dependências:
+1. Instale as dependências:
 
     ```bash
     yarn install
     ```
 
-3. Inicie o servidor local:
+2. Crie o arquivo de ambiente a partir do exemplo e ajuste se precisar:
 
     ```bash
-    yarn run start:dev
+    cp .env.example .env
     ```
 
-## Contribuindo
+3. Suba o servidor:
 
-Contribuições para o projeto são bem vindas! Pra contribuir com o projeto, siga estas etapas:
+    ```bash
+    yarn start:dev
+    ```
 
-1. De um fork no repositorio.
-2. Crie uma nova branch para sua feature ou bug fix.
-3. Faça suas alterações, confirmando e pressionando conforme necessário.
-4. Envie uma solicitação pull com uma descrição detalhada de suas alterações.
+A API sobe em `http://localhost:3333`. A documentação das rotas fica em `http://localhost:3333/docs`.
 
-## Contato
+## Variáveis de ambiente
 
-Para qualquer dúvida ou consulta, entre em contato com [F-softtech](mailto:felipe.pires.soaresti@gmail.com).
+| Variável      | Obrigatória | Padrão        | Descrição                                                                             |
+| ------------- | ----------- | ------------- | ------------------------------------------------------------------------------------- |
+| `CORS_ORIGIN` | sim         | —             | Origens liberadas no CORS, separadas por vírgula, no formato `http(s)://host[:porta]` |
+| `PORT`        | não         | `3333`        | Porta do servidor                                                                     |
+| `NODE_ENV`    | não         | `development` | `development`, `test` ou `production`                                                 |
+| `LOG_LEVEL`   | não         | `info`        | `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`                        |
 
-Sinta-se à vontade para entrar em contato conosco se tiver algum comentário, sugestão ou se encontrar algum problema ao usar o template-api-fastify. Sua opinião é valiosa para nós e nos ajuda a melhorar a aplicação.
+A API não sobe com variável inválida ou faltando, e a mensagem de erro diz qual é.
+
+## Comandos
+
+| Comando          | O que faz                                    |
+| ---------------- | -------------------------------------------- |
+| `yarn start:dev` | Sobe o servidor e reinicia a cada alteração  |
+| `yarn test`      | Roda os testes unitários                     |
+| `yarn lint`      | Confere lint, formatação e ordem dos imports |
+| `yarn typecheck` | Confere os tipos                             |
+| `yarn format`    | Formata os arquivos                          |
+
+## Estrutura
+
+Cada caso de uso fica numa pasta em `src/useCases`, com controller, use case, schema, DTO, teste e composição. `src/useCases/CheckHealth` é o modelo de referência.
+
+A arquitetura, as convenções e as specs do projeto estão na pasta `spec/` do workspace.

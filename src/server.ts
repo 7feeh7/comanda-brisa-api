@@ -1,14 +1,18 @@
 import { app } from './app';
+import { env } from './config/env';
+import { loggerProvider } from './providers/loggerProvider';
 
-const PORT = Number(process.env.PORT) || 3000;
-
-async function main() {
+async function main(): Promise<void> {
     try {
-        const host = await app.listen({ port: PORT, host: '0.0.0.0' });
-        console.log(`Server is running on ${host}`);
-        console.log(`Docs available at: http://localhost:${PORT}/docs`);
+        const address = await app.listen({ port: env.port, host: '0.0.0.0' });
+
+        loggerProvider.info('Servidor no ar', {
+            address,
+            docs: `http://localhost:${env.port}/docs`,
+        });
     } catch (error) {
-        console.error(error);
+        loggerProvider.error('Falha ao subir o servidor', { err: error });
+        process.exit(1);
     }
 }
 

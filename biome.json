@@ -12,6 +12,7 @@
         "enabled": true,
         "indentStyle": "space",
         "indentWidth": 4,
+        "lineEnding": "auto",
         "lineWidth": 80
     },
     "linter": {
