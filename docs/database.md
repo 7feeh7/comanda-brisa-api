@@ -40,6 +40,13 @@ O gatilho some junto com a tabela, então o `down` só precisa do `dropTable`.
 
 Repositório PostgreSQL herda de `PostgresRepository` e usa `this.connection`. Dentro de uma transação aberta em `transactionContext`, `this.connection` é a transação; fora dela, é a conexão comum.
 
+## Seeds
+
+- `01_establishment_and_owner`: cria o estabelecimento e o dono a partir das variáveis `SEED_*`.
+- `02_development_tables` e `03_development_menu`: mesas e cardápio de exemplo.
+
+O estabelecimento do seed tem id fixo (`src/database/seedEstablishment.ts`), então rodar de novo não duplica nada, mesmo que o dono troque de telefone.
+
 ## Dados locais
 
 Os dados ficam no volume `db-data`. `docker compose down` mantém o volume; `docker compose down -v` apaga tudo.

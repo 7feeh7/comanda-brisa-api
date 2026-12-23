@@ -3,8 +3,8 @@ import fastifyCors from '@fastify/cors';
 import fastifySwagger from '@fastify/swagger';
 import ScalarApiReference from '@scalar/fastify-api-reference';
 import { fastify } from 'fastify';
-import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { env } from '@/config/env';
+import { ACCESS_TOKEN_SCHEME, describeRouteSchema } from '@/config/openapi';
 import { configureValidation } from '@/config/validation';
 import { connection } from '@/database/connection';
 import { errorHandler, httpLogger, notFoundHandler } from '@/middlewares';
@@ -35,8 +35,18 @@ app.register(fastifySwagger, {
                 'API de gestão de pedidos para barracas de praia: garçom, cozinha e dono.',
             version: '1.0.0',
         },
+        components: {
+            securitySchemes: {
+                [ACCESS_TOKEN_SCHEME]: {
+                    type: 'http',
+                    scheme: 'bearer',
+                    bearerFormat: 'JWT',
+                },
+            },
+        },
+        security: [{ [ACCESS_TOKEN_SCHEME]: [] }],
     },
-    transform: jsonSchemaTransform,
+    transform: describeRouteSchema,
 });
 
 app.register(ScalarApiReference, {

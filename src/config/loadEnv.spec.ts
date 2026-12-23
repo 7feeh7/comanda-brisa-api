@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadDatabaseEnv, loadEnv } from './loadEnv';
+import { loadDatabaseEnv, loadEnv, loadSeedEnv } from './loadEnv';
 
 const DATABASE_ENV = {
     DB_HOST: 'localhost',
@@ -9,10 +9,21 @@ const DATABASE_ENV = {
     DB_NAME: 'comanda_brisa',
 };
 
+const JWT_SECRET = 'segredo-de-teste-com-32-caracteres';
+
+const APP_ENV = { ...DATABASE_ENV, JWT_SECRET };
+
+const SEED_ENV = {
+    SEED_ESTABLISHMENT_NAME: 'Barraca da Brisa',
+    SEED_OWNER_NAME: 'Dona Brisa',
+    SEED_OWNER_PHONE: '5511999990000',
+    SEED_OWNER_PIN: '274913',
+};
+
 describe('loadEnv', () => {
     it('aplica os padrões quando só as variáveis obrigatórias são informadas', () => {
         const env = loadEnv({
-            ...DATABASE_ENV,
+            ...APP_ENV,
             CORS_ORIGIN: 'http://localhost:5173',
         });
 
@@ -21,16 +32,25 @@ describe('loadEnv', () => {
             port: 3333,
             corsOrigins: ['http://localhost:5173'],
             logLevel: 'info',
+            jwtSecret: JWT_SECRET,
+            jwtExpiresInSeconds: 900,
+            jwtRefreshExpiresInSeconds: 604_800,
+            loginMaxAttempts: 5,
+            loginLockMinutes: 15,
         });
     });
 
     it('usa os valores informados no lugar dos padrões', () => {
         const env = loadEnv({
-            ...DATABASE_ENV,
+            ...APP_ENV,
             NODE_ENV: 'production',
             PORT: '8080',
             CORS_ORIGIN: 'https://app.exemplo.com',
             LOG_LEVEL: 'warn',
+            JWT_EXPIRES_IN: '30s',
+            JWT_REFRESH_EXPIRES_IN: '12h',
+            LOGIN_MAX_ATTEMPTS: '3',
+            LOGIN_LOCK_MINUTES: '60',
         });
 
         expect(env).toEqual({
@@ -38,12 +58,17 @@ describe('loadEnv', () => {
             port: 8080,
             corsOrigins: ['https://app.exemplo.com'],
             logLevel: 'warn',
+            jwtSecret: JWT_SECRET,
+            jwtExpiresInSeconds: 30,
+            jwtRefreshExpiresInSeconds: 43_200,
+            loginMaxAttempts: 3,
+            loginLockMinutes: 60,
         });
     });
 
     it('trata variável opcional vazia como ausente e aplica o padrão', () => {
         const env = loadEnv({
-            ...DATABASE_ENV,
+            ...APP_ENV,
             NODE_ENV: '',
             PORT: '',
             CORS_ORIGIN: 'http://localhost:5173',
@@ -57,7 +82,7 @@ describe('loadEnv', () => {
 
     it('separa várias origens de CORS por vírgula, ignorando espaços', () => {
         const env = loadEnv({
-            ...DATABASE_ENV,
+            ...APP_ENV,
             CORS_ORIGIN: 'http://localhost:5173, http://localhost:4173 ,',
         });
 
@@ -68,7 +93,7 @@ describe('loadEnv', () => {
     });
 
     it('recusa a configuração sem CORS_ORIGIN e diz qual variável falta', () => {
-        expect(() => loadEnv(DATABASE_ENV)).toThrow(
+        expect(() => loadEnv(APP_ENV)).toThrow(
             'Variáveis de ambiente inválidas: CORS_ORIGIN é obrigatória',
         );
     });
@@ -77,7 +102,7 @@ describe('loadEnv', () => {
         'recusa CORS_ORIGIN sem nenhuma origem: "%s"',
         (corsOrigin) => {
             expect(() =>
-                loadEnv({ ...DATABASE_ENV, CORS_ORIGIN: corsOrigin }),
+                loadEnv({ ...APP_ENV, CORS_ORIGIN: corsOrigin }),
             ).toThrow('CORS_ORIGIN é obrigatória');
         },
     );
@@ -87,7 +112,7 @@ describe('loadEnv', () => {
         (port) => {
             expect(() =>
                 loadEnv({
-                    ...DATABASE_ENV,
+                    ...APP_ENV,
                     CORS_ORIGIN: 'http://localhost:5173',
                     PORT: port,
                 }),
@@ -102,9 +127,7 @@ describe('loadEnv', () => {
         'localhost:5173',
         'http://localhost:5173/app',
     ])('recusa CORS_ORIGIN que não é uma origem exata: %s', (corsOrigin) => {
-        expect(() =>
-            loadEnv({ ...DATABASE_ENV, CORS_ORIGIN: corsOrigin }),
-        ).toThrow(
+        expect(() => loadEnv({ ...APP_ENV, CORS_ORIGIN: corsOrigin })).toThrow(
             'CORS_ORIGIN deve conter origens no formato http(s)://host[:porta]',
         );
     });
@@ -112,7 +135,7 @@ describe('loadEnv', () => {
     it('recusa NODE_ENV e LOG_LEVEL fora da lista e relata os dois problemas', () => {
         expect(() =>
             loadEnv({
-                ...DATABASE_ENV,
+                ...APP_ENV,
                 CORS_ORIGIN: 'http://localhost:5173',
                 NODE_ENV: 'staging',
                 LOG_LEVEL: 'verbose',
@@ -126,7 +149,7 @@ describe('loadEnv', () => {
         'recusa a configuração sem %s, ausente ou vazia',
         (name) => {
             const source = {
-                ...DATABASE_ENV,
+                ...APP_ENV,
                 CORS_ORIGIN: 'http://localhost:5173',
             };
 
@@ -137,6 +160,36 @@ describe('loadEnv', () => {
             }
         },
     );
+
+    it.each([
+        ['JWT_SECRET', '', 'JWT_SECRET é obrigatória'],
+        ['JWT_SECRET', 'curto', 'JWT_SECRET deve ter pelo menos 32 caracteres'],
+        ['JWT_EXPIRES_IN', '15', 'JWT_EXPIRES_IN deve ser um número maior'],
+        ['JWT_EXPIRES_IN', '0m', 'JWT_EXPIRES_IN deve ser um número maior'],
+        [
+            'JWT_REFRESH_EXPIRES_IN',
+            'sempre',
+            'JWT_REFRESH_EXPIRES_IN deve ser um número maior',
+        ],
+        [
+            'LOGIN_MAX_ATTEMPTS',
+            '0',
+            'LOGIN_MAX_ATTEMPTS deve ser um número inteiro entre 1 e 10000',
+        ],
+        [
+            'LOGIN_LOCK_MINUTES',
+            '1.5',
+            'LOGIN_LOCK_MINUTES deve ser um número inteiro entre 1 e 10000',
+        ],
+    ])('recusa %s com o valor "%s"', (name, value, message) => {
+        expect(() =>
+            loadEnv({
+                ...APP_ENV,
+                CORS_ORIGIN: 'http://localhost:5173',
+                [name]: value,
+            }),
+        ).toThrow(message);
+    });
 });
 
 describe('loadDatabaseEnv', () => {
@@ -154,5 +207,28 @@ describe('loadDatabaseEnv', () => {
         expect(() =>
             loadDatabaseEnv({ ...DATABASE_ENV, DB_PORT: 'abc' }),
         ).toThrow('DB_PORT deve ser um número inteiro entre 1 e 65535');
+    });
+});
+
+describe('loadSeedEnv', () => {
+    it('devolve os dados do dono e do estabelecimento', () => {
+        expect(loadSeedEnv(SEED_ENV)).toEqual({
+            establishmentName: 'Barraca da Brisa',
+            ownerName: 'Dona Brisa',
+            ownerPhone: '5511999990000',
+            ownerPin: '274913',
+        });
+    });
+
+    it('recusa telefone sem DDI e PIN ausente', () => {
+        expect(() =>
+            loadSeedEnv({
+                ...SEED_ENV,
+                SEED_OWNER_PHONE: '11999990000',
+                SEED_OWNER_PIN: '',
+            }),
+        ).toThrow(
+            'SEED_OWNER_PHONE deve ter de 12 a 13 dígitos, com DDI; SEED_OWNER_PIN é obrigatória',
+        );
     });
 });

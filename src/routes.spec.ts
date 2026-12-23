@@ -10,6 +10,17 @@ vi.mock('@/database/connection', () => ({
     connection: { raw: () => ({ timeout: runQuery }) },
 }));
 
+vi.mock('@/config/env', () => ({
+    env: {
+        logLevel: 'silent',
+        jwtSecret: 'segredo-de-teste-com-32-caracteres',
+        jwtExpiresInSeconds: 900,
+        jwtRefreshExpiresInSeconds: 3600,
+        loginMaxAttempts: 5,
+        loginLockMinutes: 15,
+    },
+}));
+
 function makeApp(): FastifyInstance {
     const app = fastify();
 
@@ -51,5 +62,36 @@ describe('routes', () => {
         expect(response.json()).toEqual({
             message: 'Banco de dados indisponível',
         });
+    });
+
+    it('responde 401 sem token em toda rota que não é pública', async () => {
+        const app = fastify();
+        const protectedRoutes: { method: string; url: string }[] = [];
+
+        configureValidation(app);
+        app.setErrorHandler(
+            createErrorHandler({
+                info: vi.fn(),
+                warn: vi.fn(),
+                error: vi.fn(),
+            }),
+        );
+        app.addHook('onRoute', ({ method, url, config }) => {
+            if (!config?.public) {
+                protectedRoutes.push({ method: String(method), url });
+            }
+        });
+        await app.register(routes);
+
+        expect(protectedRoutes.length).toBeGreaterThan(40);
+
+        for (const { method, url } of protectedRoutes) {
+            const response = await app.inject({
+                method: method as 'GET',
+                url,
+            });
+
+            expect(response.statusCode, `${method} ${url}`).toBe(401);
+        }
     });
 });

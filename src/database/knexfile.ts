@@ -7,6 +7,8 @@ const ACQUIRE_CONNECTION_TIMEOUT_MS = 5000;
 
 const config: Knex.Config = {
     client: 'pg',
+    // Sem isto, o erro de uma gravação traz os valores (inclusive o hash do PIN) na mensagem, que vai para o log.
+    compileSqlOnError: false,
     connection: {
         ...loadDatabaseEnv(process.env),
         connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
