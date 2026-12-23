@@ -21,7 +21,16 @@ export interface Env {
     logLevel: LogLevel;
 }
 
+export interface DatabaseEnv {
+    host: string;
+    port: number;
+    user: string;
+    password: string;
+    database: string;
+}
+
 const DEFAULT_PORT = 3333;
+const REQUIRED_ERROR = 'é obrigatória';
 const PORT_ERROR = 'deve ser um número inteiro entre 1 e 65535';
 const CORS_ORIGIN_ERROR =
     'deve conter origens no formato http(s)://host[:porta], separadas por vírgula';
@@ -45,7 +54,24 @@ function isExactOrigin(value: string): boolean {
     return URL.canParse(value) && new URL(value).origin === value;
 }
 
+const requiredTextSchema = optional(z.string({ error: REQUIRED_ERROR }));
+
+const portSchema = z
+    .string({ error: REQUIRED_ERROR })
+    .regex(/^\d+$/, PORT_ERROR)
+    .transform(Number)
+    .pipe(z.number().min(1, PORT_ERROR).max(65535, PORT_ERROR));
+
+const databaseEnvSchema = z.object({
+    DB_HOST: requiredTextSchema,
+    DB_PORT: optional(portSchema),
+    DB_USER: requiredTextSchema,
+    DB_PASSWORD: requiredTextSchema,
+    DB_NAME: requiredTextSchema,
+});
+
 const envSchema = z.object({
+    ...databaseEnvSchema.shape,
     NODE_ENV: optional(
         z
             .enum(NODE_ENVS, {
@@ -53,19 +79,12 @@ const envSchema = z.object({
             })
             .default('development'),
     ),
-    PORT: optional(
-        z
-            .string()
-            .regex(/^\d+$/, PORT_ERROR)
-            .transform(Number)
-            .pipe(z.number().min(1, PORT_ERROR).max(65535, PORT_ERROR))
-            .default(DEFAULT_PORT),
-    ),
+    PORT: optional(portSchema.default(DEFAULT_PORT)),
     CORS_ORIGIN: optional(
         z
-            .string({ error: 'é obrigatória' })
+            .string({ error: REQUIRED_ERROR })
             .transform(splitOrigins)
-            .refine((origins) => origins.length > 0, 'é obrigatória')
+            .refine((origins) => origins.length > 0, REQUIRED_ERROR)
             .refine(
                 (origins) => origins.every(isExactOrigin),
                 CORS_ORIGIN_ERROR,
@@ -80,8 +99,13 @@ const envSchema = z.object({
     ),
 });
 
-export function loadEnv(source: Record<string, string | undefined>): Env {
-    const parsed = envSchema.safeParse(source);
+type EnvSource = Record<string, string | undefined>;
+
+function parseEnv<T extends z.ZodType>(
+    schema: T,
+    source: EnvSource,
+): z.infer<T> {
+    const parsed = schema.safeParse(source);
 
     if (!parsed.success) {
         const problems = parsed.error.issues
@@ -91,10 +115,28 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
         throw new Error(`Variáveis de ambiente inválidas: ${problems}`);
     }
 
+    return parsed.data;
+}
+
+export function loadDatabaseEnv(source: EnvSource): DatabaseEnv {
+    const parsed = parseEnv(databaseEnvSchema, source);
+
     return {
-        nodeEnv: parsed.data.NODE_ENV,
-        port: parsed.data.PORT,
-        corsOrigins: parsed.data.CORS_ORIGIN,
-        logLevel: parsed.data.LOG_LEVEL,
+        host: parsed.DB_HOST,
+        port: parsed.DB_PORT,
+        user: parsed.DB_USER,
+        password: parsed.DB_PASSWORD,
+        database: parsed.DB_NAME,
+    };
+}
+
+export function loadEnv(source: EnvSource): Env {
+    const parsed = parseEnv(envSchema, source);
+
+    return {
+        nodeEnv: parsed.NODE_ENV,
+        port: parsed.PORT,
+        corsOrigins: parsed.CORS_ORIGIN,
+        logLevel: parsed.LOG_LEVEL,
     };
 }

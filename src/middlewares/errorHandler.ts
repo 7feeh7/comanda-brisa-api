@@ -4,6 +4,7 @@ import { AppError } from '@/errors/AppError';
 import { ConflictError } from '@/errors/ConflictError';
 import { ForbiddenError } from '@/errors/ForbiddenError';
 import { NotFoundError } from '@/errors/NotFoundError';
+import { ServiceUnavailableError } from '@/errors/ServiceUnavailableError';
 import { UnauthorizedError } from '@/errors/UnauthorizedError';
 import { ValidationError } from '@/errors/ValidationError';
 import type { ILoggerProvider } from '@/providers/ILoggerProvider';
@@ -25,6 +26,7 @@ const STATUS_BY_APP_ERROR: ReadonlyArray<[typeof AppError, number]> = [
     [ForbiddenError, 403],
     [NotFoundError, 404],
     [ConflictError, 409],
+    [ServiceUnavailableError, 503],
 ];
 
 function fromAppError(error: AppError): HttpErrorResponse {
@@ -94,7 +96,7 @@ export function createErrorHandler(logger: ILoggerProvider) {
         const response = toHttpErrorResponse(error);
 
         if (response.status >= 500) {
-            logger.error('Erro não tratado', {
+            logger.error('Falha ao atender a requisição', {
                 requestId: request.id,
                 method: request.method,
                 route: describeRoute(request),

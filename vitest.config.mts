@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
     resolve: {
@@ -8,5 +8,6 @@ export default defineConfig({
     test: {
         globals: false,
         include: ['src/**/*.spec.ts'],
+        exclude: [...configDefaults.exclude, 'src/**/*.integration.spec.ts'],
     },
 });

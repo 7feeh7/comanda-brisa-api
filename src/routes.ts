@@ -1,7 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { checkHealthController } from '@/useCases/CheckHealth';
-import { checkHealthResponseSchema } from '@/useCases/CheckHealth/CheckHealthSchema';
+import {
+    checkHealthResponseSchema,
+    checkHealthUnavailableResponseSchema,
+} from '@/useCases/CheckHealth/CheckHealthSchema';
 
 export async function routes(app: FastifyInstance): Promise<void> {
     const router = app.withTypeProvider<ZodTypeProvider>();
@@ -10,9 +13,12 @@ export async function routes(app: FastifyInstance): Promise<void> {
         '/health',
         {
             schema: {
-                summary: 'Verifica se a API está no ar',
+                summary: 'Verifica se a API e o banco estão no ar',
                 tags: ['Sistema'],
-                response: { 200: checkHealthResponseSchema },
+                response: {
+                    200: checkHealthResponseSchema,
+                    503: checkHealthUnavailableResponseSchema,
+                },
             },
         },
         (request, reply) => checkHealthController.handle(request, reply),

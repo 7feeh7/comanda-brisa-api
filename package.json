@@ -9,7 +9,13 @@
         "format": "biome format --write",
         "lint": "biome check",
         "typecheck": "tsc --noEmit",
-        "test": "vitest run"
+        "test": "vitest run",
+        "test:integration": "node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.integration.config.mts",
+        "knex": "tsx --env-file-if-exists=.env node_modules/knex/bin/cli.js --knexfile src/database/knexfile.ts",
+        "migrate": "yarn knex migrate:latest",
+        "migrate:make": "yarn knex migrate:make",
+        "migrate:rollback": "yarn knex migrate:rollback",
+        "seed": "yarn knex seed:run"
     },
     "keywords": [],
     "author": "Felipe Pires Soares <felipe.soares@gmail.com>",
@@ -29,6 +35,8 @@
         "@scalar/fastify-api-reference": "^1.83.0",
         "fastify": "^5.12.8",
         "fastify-type-provider-zod": "^7.0.0",
+        "knex": "^3.3.0",
+        "pg": "^8.23.1",
         "pino": "^10.4.0",
         "zod": "^4.6.7"
     }

@@ -7,6 +7,7 @@ import { AppError } from '@/errors/AppError';
 import { ConflictError } from '@/errors/ConflictError';
 import { ForbiddenError } from '@/errors/ForbiddenError';
 import { NotFoundError } from '@/errors/NotFoundError';
+import { ServiceUnavailableError } from '@/errors/ServiceUnavailableError';
 import { UnauthorizedError } from '@/errors/UnauthorizedError';
 import { ValidationError } from '@/errors/ValidationError';
 import type { ILoggerProvider } from '@/providers/ILoggerProvider';
@@ -83,6 +84,23 @@ describe('errorHandler', () => {
             expect(logger.error).not.toHaveBeenCalled();
         },
     );
+
+    it('responde 503 com a mensagem original e registra no log quando um serviço está indisponível', async () => {
+        const logger = makeLogger();
+        const failure = new ServiceUnavailableError(
+            'Banco de dados indisponível',
+        );
+        const app = makeApp(logger, failure);
+
+        const response = await app.inject({ method: 'GET', url: '/falha' });
+
+        expect(response.statusCode).toBe(503);
+        expect(response.json()).toEqual({ message: failure.message });
+        expect(logger.error).toHaveBeenCalledWith(
+            'Falha ao atender a requisição',
+            expect.objectContaining({ err: failure }),
+        );
+    });
 
     it('responde 400 em português, dizendo o campo, quando o corpo não passa no schema', async () => {
         const app = makeApp(makeLogger());
@@ -164,12 +182,15 @@ describe('errorHandler', () => {
 
         expect(response.statusCode).toBe(500);
         expect(response.json()).toEqual(INTERNAL_ERROR_BODY);
-        expect(logger.error).toHaveBeenCalledWith('Erro não tratado', {
-            requestId: expect.any(String),
-            method: 'GET',
-            route: '/falha',
-            err: failure,
-        });
+        expect(logger.error).toHaveBeenCalledWith(
+            'Falha ao atender a requisição',
+            {
+                requestId: expect.any(String),
+                method: 'GET',
+                route: '/falha',
+                err: failure,
+            },
+        );
     });
 
     it('trata como erro interno um erro comum que traz statusCode 401, em vez de repassar o status', async () => {

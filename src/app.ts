@@ -6,6 +6,7 @@ import { fastify } from 'fastify';
 import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { env } from '@/config/env';
 import { configureValidation } from '@/config/validation';
+import { connection } from '@/database/connection';
 import { errorHandler, httpLogger, notFoundHandler } from '@/middlewares';
 import { routes } from '@/routes';
 
@@ -19,6 +20,7 @@ configureValidation(app);
 app.setErrorHandler(errorHandler);
 app.setNotFoundHandler(notFoundHandler);
 app.addHook('onResponse', httpLogger);
+app.addHook('onClose', () => connection.destroy());
 
 app.register(fastifyCors, {
     origin: env.corsOrigins,
